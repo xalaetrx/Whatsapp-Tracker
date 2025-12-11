@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite"
 	"github.com/mdp/qrterminal/v3"
 
 	"go.mau.fi/whatsmeow"
@@ -25,8 +25,8 @@ func main() {
 
 	// Setup database
 	dbLog := waLog.Stdout("Database", "INFO", true)
-	dbDSN := fmt.Sprintf("file:%s?_foreign_keys=on", *dbPath)
-	container, err := sqlstore.New(ctx, "sqlite3", dbDSN, dbLog)
+	dbDSN := fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_busy_timeout=5000&_pragma=journal_mode(WAL)", *dbPath)
+	container, err := sqlstore.New(ctx, "sqlite", dbDSN, dbLog)
 	if err != nil {
 		panic(fmt.Errorf("failed to open database: %w", err))
 	}

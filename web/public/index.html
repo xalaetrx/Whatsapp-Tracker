@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Tracker | Careless Whisper</title>
+
+    <!-- Fonts & Icons -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #050510;
+            --panel-bg: rgba(20, 20, 35, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #00ff88;
+            --accent-dim: rgba(0, 255, 136, 0.1);
+            --danger: #ff4444;
+            --text-main: #ffffff;
+            --text-sec: #8888aa;
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(0, 255, 136, 0.03) 0%, transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 119, 255, 0.05) 0%, transparent 25%);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 80px;
+            background: rgba(0, 0, 0, 0.3);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .nav-item {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-sec);
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .nav-item:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            background: var(--accent-dim);
+            box-shadow: 0 0 15px var(--accent-dim);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Components */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #555;
+        }
+
+        .dot.online {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+
+        /* Dashboard specific */
+        .control-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+            outline: none;
+            flex: 1;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            padding: 0 24px;
+            height: 44px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px var(--accent-dim);
+        }
+
+        .btn-danger {
+            background: rgba(255, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 68, 68, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .stat-label {
+            color: var(--text-sec);
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .stat-value small {
+            font-size: 0.9rem;
+            color: var(--text-sec);
+            font-weight: 400;
+        }
+
+        .chart-container {
+            height: 350px;
+            width: 100%;
+        }
+
+        /* Console */
+        #console-output {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: #ddd;
+            height: 70vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .log-ts {
+            color: var(--text-sec);
+            margin-right: 10px;
+        }
+
+        .log-info {
+            color: #88ccff;
+        }
+
+        .log-warn {
+            color: #ffaa00;
+        }
+
+        .log-err {
+            color: #ff5555;
+        }
+
+        .log-success {
+            color: var(--accent);
+        }
+
+        /* Settings/Auth */
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        #qr-code {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            width: fit-content;
+            margin: 20px auto;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="nav-item active" onclick="showPage('dashboard')" title="Dashboard">
+            <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <div class="nav-item" onclick="showPage('console')" title="Live Console">
+            <i class="fa-solid fa-terminal"></i>
+        </div>
+        <div class="nav-item" onclick="showPage('settings')" title="Settings & Auth">
+            <i class="fa-solid fa-gear"></i>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main-content">
+        <!-- Header Shared -->
+        <div class="header">
+            <div>
+                <h1>WhatsApp Tracker</h1>
+                <div style="font-size: 0.9rem; color: var(--text-sec);">OS Fingerprinting & Analysis</div>
+            </div>
+            <div class="status-badge">
+                <div id="status-dot" class="dot"></div>
+                <span id="status-text">Disconnected</span>
+            </div>
+        </div>
+
+        <!-- PAGE: DASHBOARD -->
+        <div id="dashboard" class="page active">
+            <div class="card">
+                <div class="control-bar">
+                    <input type="text" id="target" placeholder="Target Number (e.g. 212600...)" />
+                    <button class="btn-primary" onclick="startProbe()" id="btn-start">
+                        <i class="fa-solid fa-play"></i> START
+                    </button>
+                    <button class="btn-danger" onclick="stopProbe()">
+                        <i class="fa-solid fa-stop"></i> STOP
+                    </button>
+                    <div style="width: 100px;">
+                        <input type="number" id="rate" value="1000" title="Interval (ms)" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Predicted OS</div>
+                    <div class="stat-value" id="stat-os" style="color: var(--accent);">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Devices</div>
+                    <div class="stat-value" id="stat-devices">--</div>
+                </div>
+                <!-- Confidence -->
+                <div class="stat-card">
+                    <div class="stat-label">Confidence</div>
+                    <div class="stat-value" id="stat-confidence" style="color: var(--accent);">--%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg RTT</div>
+                    <div class="stat-value" id="stat-rtt">0 <small>ms</small></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Network</div>
+                    <div class="stat-value" id="stat-net">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Target State</div>
+                    <div class="stat-value" id="stat-state">--</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                    <h3 style="margin:0;">Real-time Analysis</h3>
+                    <small style="color:var(--text-sec);">Round Trip Time (ms)</small>
+                </div>
+                <div class="chart-container">
+                    <canvas id="rttChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="card" style="margin-top:20px; max-height: 150px; overflow-y:auto;">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Event Timeline</h3>
+                <div id="timeline"
+                    style="font-size:0.85rem; color:var(--text-sec); display:flex; flex-direction:column; gap:5px;">
+                    <div class="timeline-item">System Ready.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: CONSOLE -->
+        <div id="console" class="page">
+            <div class="card"
+                style="margin-bottom:15px; display:flex; gap:10px; align-items:center; background:rgba(0,0,0,0.3);">
+                <input type="text" id="console-target" placeholder="Target Number"
+                    style="flex:1; padding:8px; border-radius:4px; border:1px solid #333; background:#111; color:white;">
+                <button class="btn-primary" onclick="startProbeConsole()"><i class="fa-solid fa-play"></i></button>
+                <button class="btn-danger" onclick="stopProbe()"><i class="fa-solid fa-stop"></i></button>
+            </div>
+            <div class="card">
+                <div
+                    style="display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid var(--glass-border); padding-bottom:10px;">
+                    <span>System Logs</span>
+                    <button
+                        style="background:none; border:none; color:var(--text-sec); font-size:0.8rem; height:auto; padding:0;"
+                        onclick="clearConsole()">Clear</button>
+                </div>
+                <div id="console-output"></div>
+            </div>
+        </div>
+
+        <!-- PAGE: SETTINGS -->
+        <div id="settings" class="page">
+            <div class="auth-container">
+                <div class="card">
+                    <i class="fa-brands fa-whatsapp"
+                        style="font-size: 3rem; color: var(--accent); margin-bottom: 20px;"></i>
+                    <h2>Session Management</h2>
+                    <p style="color:var(--text-sec); margin-bottom:30px;">Manage your connection to the WhatsApp
+                        Network.</p>
+
+                    <div style="display:flex; gap:10px; justify-content:center; margin-bottom:20px;">
+                        <button class="btn-primary" onclick="login()">
+                            <i class="fa-solid fa-qrcode"></i> PAIR / DEPLOY
+                        </button>
+                        <button class="btn-danger" onclick="logout()">
+                            <i class="fa-solid fa-trash"></i> LOGOUT
+                        </button>
+                    </div>
+
+                    <div id="qr-code"></div>
+                    <div id="qr-status" style="margin-top:10px; display:none; color:var(--accent);">
+                        Scan the code above with your device.
+                    </div>
+                </div>
+
+                <style>
+                    /* Toggle Switch */
+                    .switch {
+                        position: relative;
+                        display: inline-block;
+                        width: 34px;
+                        height: 20px;
+                    }
+
+                    .switch input {
+                        opacity: 0;
+                        width: 0;
+                        height: 0;
+                    }
+
+                    .slider {
+                        position: absolute;
+                        cursor: pointer;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background-color: #ccc;
+                        -webkit-transition: .4s;
+                        transition: .4s;
+                        border-radius: 34px;
+                    }
+
+                    .slider:before {
+                        position: absolute;
+                        content: "";
+                        height: 14px;
+                        width: 14px;
+                        left: 3px;
+                        bottom: 3px;
+                        background-color: white;
+                        -webkit-transition: .4s;
+                        transition: .4s;
+                        border-radius: 50%;
+                    }
+
+                    input:checked+.slider {
+                        background-color: var(--accent);
+                    }
+
+                    input:focus+.slider {
+                        box-shadow: 0 0 1px var(--accent);
+                    }
+
+                    input:checked+.slider:before {
+                        -webkit-transform: translateX(14px);
+                        -ms-transform: translateX(14px);
+                        transform: translateX(14px);
+                    }
+                </style>
+
+                <div class="card" style="text-align:left;">
+                    <h3>Configuration</h3>
+
+                    <div
+                        style="margin-bottom:15px; background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <label style="margin:0; font-weight:600;">Run Mode</label>
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                <span style="font-size:0.8rem; color:var(--text-sec);">Loop Forever</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="continuous" onchange="toggleSamples()">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div id="samples-group" style="margin-top:10px;">
+                            <label id="samples-label"
+                                style="display:block; color:var(--text-sec); margin-bottom:5px;">Samples Limit</label>
+                            <input type="number" id="samples" value="5" min="1">
+                        </div>
+                    </div>
+
+                    <div
+                        style="margin-bottom:15px; background:rgba(255,255,255,0.05); padding:10px; border-radius:8px;">
+                        <label style="display:block; font-weight:600; margin-bottom:10px;">Probe Payload</label>
+
+                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                            <button class="btn-primary" id="btn-mode-silent" onclick="setPayloadMode('silent')"
+                                style="flex:1; background:var(--accent); color:black;">Silent (Fake ID)</button>
+                            <button class="btn-primary" id="btn-mode-msg" onclick="setPayloadMode('msg')"
+                                style="flex:1; background:rgba(255,255,255,0.1); color:white;">Real Message</button>
+                        </div>
+
+                        <div id="payload-silent" style="font-size:0.8rem; color:var(--text-sec);">
+                            <i class="fa-solid fa-ghost"></i> Sends a reaction to a random non-existent message ID.
+                            <br><strong>Stealthy:</strong> Does not trigger notifications.
+                        </div>
+
+                        <div id="payload-msg" style="display:none;">
+                            <label style="display:block; color:var(--text-sec); margin-bottom:5px;">Message
+                                Content</label>
+                            <input type="text" id="msg-body" placeholder="Hello World">
+                            <!-- Warning removed as per user request -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logic -->
+    <script>
+        // State Colors
+        const STATE_COLORS = {
+            'active': '#00ff88',   // Green
+            'idle': '#ffaa00',     // Orange
+            'offline': '#ff4444',  // Red
+            'locked': '#ff4444',   // Red (Same as offline, but different text)
+            'unknown': '#555555'   // Grey
+        };
+        let currentState = 'unknown';
+
+        // --- UI TOGGLES ---
+        let payloadMode = 'silent';
+
+        function toggleSamples() {
+            const cont = document.getElementById("continuous").checked;
+            const input = document.getElementById("samples");
+            const label = document.getElementById("samples-label");
+
+            // Re-enable input for Infinity Mode (acts as Window Size)
+            input.disabled = false;
+            input.style.opacity = "1";
+
+            if (cont) {
+                label.innerText = "Window Size (1 = Instant)";
+                input.value = 1; // Force 1 as default for Infinity
+            } else {
+                label.innerText = "Samples Limit";
+                input.value = 5; // Reset to safe default
+            }
+        }
+
+        function setPayloadMode(mode) {
+            payloadMode = mode;
+            const btnSilent = document.getElementById("btn-mode-silent");
+            const btnMsg = document.getElementById("btn-mode-msg");
+
+            if (mode === 'silent') {
+                btnSilent.style.background = "var(--accent)";
+                btnSilent.style.color = "black";
+                btnMsg.style.background = "rgba(255,255,255,0.1)";
+                btnMsg.style.color = "white";
+
+                document.getElementById("payload-silent").style.display = "block";
+                document.getElementById("payload-msg").style.display = "none";
+            } else {
+                btnMsg.style.background = "var(--accent)";
+                btnMsg.style.color = "black";
+                btnSilent.style.background = "rgba(255,255,255,0.1)";
+                btnSilent.style.color = "white";
+
+                document.getElementById("payload-silent").style.display = "none";
+                document.getElementById("payload-msg").style.display = "block";
+            }
+        }
+
+        // --- NAVIGATION ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            // Sidebar active state
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if (pageId === 'dashboard') document.querySelector('.nav-item:nth-child(1)').classList.add('active');
+            if (pageId === 'console') document.querySelector('.nav-item:nth-child(2)').classList.add('active');
+            if (pageId === 'settings') document.querySelector('.nav-item:nth-child(3)').classList.add('active');
+        }
+
+        // --- CHART SETUP ---
+        const ctx = document.getElementById('rttChart').getContext('2d');
+        const rttChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'RTT (ms)',
+                    data: [], // Objects: {x: time, y: val, state: '...'}
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: false, // Fill complex with segments is hard, keep simple line
+                    pointRadius: 2,
+                    pointHoverRadius: 5,
+                    segment: {
+                        borderColor: ctx => {
+                            // Color segment based on the END point's state, or current?
+                            const state = ctx.p1.raw.state || 'unknown';
+                            return STATE_COLORS[state] || STATE_COLORS['unknown'];
+                        }
+                    }
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 0 }, // Disable animation for performance
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#888' }
+                    },
+                    x: { display: false }
+                }
+            }
+        });
+
+        // --- WEBSOCKET ---
+        const socket = new WebSocket("ws://" + window.location.host + "/ws");
+        const statusDot = document.getElementById("status-dot");
+        const statusText = document.getElementById("status-text");
+
+        socket.onopen = () => {
+            statusDot.classList.add("online");
+            statusText.innerText = "System Connected";
+            log("System", "Connected to Probe Server.");
+        };
+
+        socket.onclose = () => {
+            statusDot.classList.remove("online");
+            statusText.innerText = "Disconnected";
+            log("System", "Connection Lost.");
+        };
+
+        socket.onmessage = (event) => {
+            const msg = event.data;
+            if (!msg.startsWith("LOG:")) return;
+
+            const content = msg.substring(4);
+
+            if (content.startsWith("QRCODE:")) {
+                const code = content.substring(7);
+                if (code === "HIDE") {
+                    document.getElementById("qr-code").style.display = "none";
+                    document.getElementById("qr-status").innerText = "Paired Successfully";
+                    document.getElementById("qr-status").style.color = "#00ff88";
+                    log("System", "Device Paired.");
+                } else {
+                    displayQR(code);
+                }
+                return;
+            }
+
+            parseLog(content);
+            log("Probe", content);
+        };
+
+        // --- LOG PARSING ---
+        function parseLog(msg) {
+            // RTT Parsing
+            const rttMatch = msg.match(/RTT=(\d+(\.\d+)?)ms/) || msg.match(/Ping \d+: (\d+)ms/);
+            if (rttMatch) {
+                const val = parseFloat(rttMatch[1]);
+                updateChart(val);
+                document.getElementById("stat-rtt").innerHTML = Math.round(val) + " <small>ms</small>";
+                return;
+            }
+
+            // Device Count
+            // "Found 2 device(s):"
+            const devMatch = msg.match(/Found (\d+) device/);
+            if (devMatch) {
+                document.getElementById("stat-devices").innerText = devMatch[1];
+                addToTimeline("Devices Detected: " + devMatch[1]);
+            }
+
+            // OS Detection
+            if (msg.includes("OS DETECTION:")) {
+                const parts = msg.split("OS DETECTION:")[1].trim();
+                document.getElementById("stat-os").innerText = parts;
+                addToTimeline("OS Detected: " + parts);
+            }
+
+            // Confidence
+            if (msg.includes("CONFIDENCE:")) {
+                // Log: "🟡 CONFIDENCE: 65%"
+                const confMatch = msg.match(/CONFIDENCE: (\d+)%/);
+                if (confMatch) {
+                    document.getElementById("stat-confidence").innerText = confMatch[1] + "%";
+                }
+            }
+
+            // Network
+            if (msg.includes("Result:") && (msg.includes("WiFi") || msg.includes("Cellular") || msg.includes("Mixed"))) {
+                const net = msg.match(/Result: (.*)/)[1].trim();
+                document.getElementById("stat-net").innerText = net;
+                // Don't spam timeline with network unless changed? (TODO)
+            }
+
+            // State Logic
+            let newState = null;
+            // Robust active checks
+            if (msg.includes("Result:") && (msg.includes("Active") || msg.includes("Screen ON") || msg.includes("FOREGROUND"))) newState = 'active';
+
+            // Robust offline checks - catch explicit OFFLINE logs from backend
+            if (msg.includes("Result:") && (msg.includes("OFFLINE"))) newState = 'offline';
+            if (msg.includes("Device Status: OFFLINE")) newState = 'offline';
+            // Removed broad "Timeout/Unreachable" checks to prevent false positives from random logs
+
+            // Robust Locked checks
+            if (msg.includes("Result:") && (msg.includes("Locked") || msg.includes("Screen OFF") || msg.includes("Deep Sleep") || msg.includes("Doze"))) newState = 'locked';
+
+            if (msg.includes("Result:") && (msg.includes("Idle") || msg.includes("IDLE") || msg.includes("Background"))) newState = 'idle';
+
+            if (newState && newState !== currentState) {
+                currentState = newState;
+                // Update UI Text
+                let jsText = newState.toUpperCase();
+                if (newState === 'active') jsText = "ACTIVE 🟢";
+                if (newState === 'offline') jsText = "OFFLINE 🔴";
+                if (newState === 'locked') jsText = "LOCKED / SCR-OFF 🔴"; // Red color, distinct text
+                if (newState === 'idle') jsText = "IDLE 🟡";
+
+                document.getElementById("stat-state").innerText = jsText;
+                addToTimeline("State Change: " + jsText);
+            }
+        }
+
+        function updateChart(value) {
+            const now = new Date().toLocaleTimeString();
+            // Push object with state
+            rttChart.data.datasets[0].data.push({
+                x: now,
+                y: value,
+                state: currentState
+            });
+
+            // Sync labels (Chart.js needs labels for X axis usually, or distinct x values)
+            rttChart.data.labels.push(now);
+
+            if (rttChart.data.labels.length > 50) { // Keep 50 points
+                rttChart.data.labels.shift();
+                rttChart.data.datasets[0].data.shift();
+            }
+            rttChart.update();
+        }
+
+        function displayQR(code) {
+            const qrDiv = document.getElementById("qr-code");
+            qrDiv.style.display = "block";
+            qrDiv.innerHTML = "";
+            new QRCode(qrDiv, { text: code, width: 200, height: 200 });
+            document.getElementById("qr-status").style.display = "block";
+            document.getElementById("qr-status").innerText = "Scan Code";
+        }
+
+        function addToTimeline(text) {
+            const div = document.getElementById("timeline");
+            const item = document.createElement("div");
+            item.className = "timeline-item";
+            item.innerHTML = `<span style="opacity:0.6; font-size:0.7em;">${new Date().toLocaleTimeString()}</span> ${text}`;
+            div.prepend(item);
+        }
+
+        function startProbeConsole() {
+            const tConsole = document.getElementById("console-target").value;
+            if (tConsole) document.getElementById("target").value = tConsole;
+            startProbe();
+        }
+
+        // --- CONTROLS ---
+        function startProbe() {
+            const target = document.getElementById("target").value.trim().replace(/[-\s]/g, "");
+            if (!target) return alert("Enter Target Number");
+
+            const config = {
+                target: target,
+                rate: parseInt(document.getElementById("rate").value),
+                sampleSize: parseInt(document.getElementById("samples").value),
+                silent: (payloadMode === 'silent'),
+                continuous: document.getElementById("continuous").checked,
+                messageBody: document.getElementById("msg-body").value.trim(),
+                baseMsgID: ""
+            };
+
+            // Reset UI
+            rttChart.data.labels = [];
+            rttChart.data.datasets[0].data = [];
+            rttChart.update();
+            document.getElementById("stat-os").innerText = "--";
+
+            socket.send("START:" + JSON.stringify(config));
+        }
+
+        function stopProbe() { socket.send("STOP"); }
+        function login() { if (confirm("Start Pairing?")) { showPage('settings'); socket.send("LOGIN"); } }
+        function logout() { if (confirm("Confirm Logout?")) socket.send("LOGOUT"); }
+
+        function log(source, content) {
+            const consoleDiv = document.getElementById("console-output");
+            const div = document.createElement("div");
+            div.className = "log-line";
+
+            if (content.includes("Error") || content.includes("failed") || content.includes("locked")) div.classList.add("log-err");
+            if (content.includes("Success") || content.includes("Connected")) div.classList.add("log-success");
+
+            div.innerHTML = `<span class="log-ts">[${new Date().toLocaleTimeString()}]</span> ${content}`;
+            consoleDiv.appendChild(div);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById("console-output").innerHTML = "";
+        }
+    </script>
+</body>
+
+</html>

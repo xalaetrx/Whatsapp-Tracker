@@ -1,0 +1,25 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Databases (Sensitive Session Data)
+client.db
+client.db-wal
+client.db-shm
+probes.db
+probes.db-wal
+probes.db-shm
+
+# Logs
+*.log
+debug.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
