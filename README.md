@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # WhatsApp Implementation Fingerprinting Tool (Research POC)
 
 > **⚠️ WARNING: RESEARCH & EDUCATIONAL USE ONLY**
@@ -53,3 +54,5 @@ The tool uses `whatsmeow` to interact with the WhatsApp servers. It does NOT exp
 ## License
 
 MIT License. See [LICENSE](LICENSE) file.
+
+
