@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # WhatsApp Implementation Fingerprinting Tool (Research POC)
 
 > **⚠️ WARNING: RESEARCH & EDUCATIONAL USE ONLY**
